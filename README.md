@@ -1,0 +1,2 @@
+# Polymath-Open-Source-Intelligence-Directory-Primary-Active-Effort-
+A structured, multi-agent OSINT knowledge base on the topics of Science, Technology, Engineering, and Mathematics. The goal of this is to push innovation in the field by making a dedicated software that can take complex topics across these fields and use AI to visualize and graph them into understandable and interactive interfaces for scientists.
