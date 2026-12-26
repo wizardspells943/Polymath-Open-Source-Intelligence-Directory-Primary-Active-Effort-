@@ -12,7 +12,7 @@
 - They ran in a Claude session on Dec 25, 2026, not on GitHub, and not with two live services. One Claude session drafted and separate, fresh ones checked, so both sides came from the same company.
 - The first check sent all three back: a wrong page title, a group described too broadly, text that no claim backed. Two passed in round 2 and the third in round 3.
 - A copy of one entry with five errors planted in it went through the same check. All five were caught.
-- The script could read only one of the nine sources itself, because most sites were closed to it there. The checker opened the rest. Live links get their first real test on GitHub.
+- When they were made, the script could read only one of the nine sources, because most sites were closed to it there, so the checker opened the rest. The first run on GitHub then opened eight of the nine and found every quoted passage on them. The ninth site turns scripts away.
 - All three are still `working`. Once the keys are in, the **check-entry** workflow gives them their first check by a live service.
 
 ## In progress
