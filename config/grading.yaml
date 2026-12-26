@@ -1,0 +1,29 @@
+# Admiralty grading: a letter for the source, a number for the claim.
+#   Source: A completely reliable ... E unreliable, F cannot be judged
+#   Claim:  1 confirmed, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable, 6 cannot be judged
+
+# The best grade each kind of source can carry. An AI may grade lower, never higher.
+best_reliability:
+  standards-body: A       # NIST, CODATA, IUPAC, BIPM
+  dataset: A              # curated reference databases
+  government: A           # agencies and national laboratories, on their own work
+  peer-reviewed: B
+  review: B
+  preprint: C
+  technical-doc: C        # a maker's or research group's own publication
+  company: C              # filings, announcements
+  news: D
+  social: D
+
+# Never primary, whatever the entry says.
+never_primary: [review, news, social]
+
+# A claim that rests only on these cannot be graded better than 3.
+capped_at_3: [preprint, technical-doc, company, news, social]
+
+# What a claim needs before the entry can be marked verified.
+verified_needs:
+  worst_reliability: C
+  worst_credibility: 3
+
+recheck_after_days: 180

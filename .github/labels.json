@@ -1,0 +1,7 @@
+[
+  {"name": "status:ready", "color": "0E8A16", "description": "Steve starts the two AIs by adding this"},
+  {"name": "status:working", "color": "1D76DB", "description": "The two AIs are on it"},
+  {"name": "status:your-call", "color": "FBCA04", "description": "A pull request waits for Steve"},
+  {"name": "status:disputed", "color": "D93F0B", "description": "The two AIs disagree; Steve decides"},
+  {"name": "status:needs-attention", "color": "B60205", "description": "A run stopped; the comment says why"}
+]

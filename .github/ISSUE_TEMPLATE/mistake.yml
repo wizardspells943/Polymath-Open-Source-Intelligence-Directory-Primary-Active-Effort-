@@ -1,0 +1,22 @@
+name: Report a mistake
+description: Something in an entry is wrong, out of date or not what the source says
+title: "Mistake: "
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Which entry?
+      description: Its id, such as PH-NUC-9001, or a link to the file.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Which source shows it?
+      description: A DOI or a web address, and the words that settle it.

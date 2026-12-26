@@ -1,0 +1,49 @@
+# The gate. No AI, no keys, and no way to write to the repo, so it is safe to run on anyone's pull request.
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # stops at the first command that fails, also inside a pipe
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests of the checks themselves
+        run: python -m pytest -q
+      - name: Every entry and source
+        run: python -m polymath validate
+      - name: Which entries does this branch change
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p out
+          { git diff --name-only --diff-filter=AMR origin/main...HEAD -- 'entries/**/*.md' | sed -nE 's#.*/([A-Z]{2}-[A-Z]{3}-[0-9]{4})-.*#\1#p'; } > out/changed.txt
+          cat out/changed.txt
+      - name: Entries from outside start unchecked
+        if: github.event.pull_request.head.repo.fork
+        run: xargs -r python -m polymath unchecked < out/changed.txt
+      - name: Links and quotes of those entries
+        if: github.ref != 'refs/heads/main'
+        run: xargs -r python -m polymath check-sources < out/changed.txt

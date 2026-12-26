@@ -1,0 +1,395 @@
+{
+ "title": "collector_draft",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "title",
+  "type",
+  "domain",
+  "subdomain",
+  "summary",
+  "body",
+  "sources",
+  "claims",
+  "hypotheses",
+  "open_questions",
+  "links",
+  "study"
+ ],
+ "properties": {
+  "title": {
+   "type": "string"
+  },
+  "type": {
+   "type": "string",
+   "enum": [
+    "topic",
+    "study",
+    "dataset",
+    "entity",
+    "event"
+   ]
+  },
+  "domain": {
+   "type": "string"
+  },
+  "subdomain": {
+   "type": "string"
+  },
+  "summary": {
+   "type": "string"
+  },
+  "body": {
+   "type": "string"
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "key",
+     "url",
+     "read_at",
+     "title",
+     "publisher",
+     "type",
+     "primary",
+     "reliability",
+     "published_at",
+     "doi",
+     "access"
+    ],
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "read_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "publisher": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "standards-body",
+       "dataset",
+       "government",
+       "peer-reviewed",
+       "review",
+       "preprint",
+       "technical-doc",
+       "company",
+       "news",
+       "social"
+      ]
+     },
+     "primary": {
+      "type": "boolean"
+     },
+     "reliability": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ]
+     },
+     "published_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "doi": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "access": {
+      "type": "string",
+      "enum": [
+       "open",
+       "paywalled"
+      ]
+     }
+    }
+   }
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "statement",
+     "credibility",
+     "evidence"
+    ],
+    "properties": {
+     "statement": {
+      "type": "string"
+     },
+     "credibility": {
+      "type": "integer",
+      "enum": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "source_key",
+        "excerpt",
+        "where"
+       ],
+       "properties": {
+        "source_key": {
+         "type": "string"
+        },
+        "excerpt": {
+         "type": "string"
+        },
+        "where": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "hypotheses": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "statement",
+     "basis",
+     "would_change_if"
+    ],
+    "properties": {
+     "statement": {
+      "type": "string"
+     },
+     "basis": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "would_change_if": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "open_questions": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "links": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "relation",
+     "target"
+    ],
+    "properties": {
+     "relation": {
+      "type": "string",
+      "enum": [
+       "supports",
+       "contradicts",
+       "derives_from",
+       "part_of",
+       "measured_by",
+       "authored_by",
+       "maintained_by",
+       "supersedes"
+      ]
+     },
+     "target": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "study": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "design",
+      "population",
+      "sample_size",
+      "intervention",
+      "comparator",
+      "duration",
+      "outcomes",
+      "registration",
+      "peer_review",
+      "retracted",
+      "limitations"
+     ],
+     "properties": {
+      "design": {
+       "type": "string",
+       "enum": [
+        "randomized-controlled-trial",
+        "crossover-trial",
+        "non-randomized-trial",
+        "cohort",
+        "case-control",
+        "cross-sectional",
+        "case-series",
+        "meta-analysis",
+        "systematic-review",
+        "animal",
+        "in-vitro",
+        "simulation",
+        "benchmark",
+        "measurement",
+        "other"
+       ]
+      },
+      "population": {
+       "type": "string"
+      },
+      "sample_size": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "intervention": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "comparator": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "duration": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "outcomes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "effect",
+         "interval",
+         "p_value",
+         "direction",
+         "claim"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "effect": {
+          "type": "string"
+         },
+         "interval": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "p_value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "direction": {
+          "type": "string",
+          "enum": [
+           "benefit",
+           "harm",
+           "no-difference",
+           "unclear"
+          ]
+         },
+         "claim": {
+          "type": "integer"
+         }
+        }
+       }
+      },
+      "registration": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "peer_review": {
+       "type": "string",
+       "enum": [
+        "peer-reviewed",
+        "preprint",
+        "not-reviewed"
+       ]
+      },
+      "retracted": {
+       "type": "string",
+       "enum": [
+        "no",
+        "yes",
+        "corrected",
+        "not-checked"
+       ]
+      },
+      "limitations": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

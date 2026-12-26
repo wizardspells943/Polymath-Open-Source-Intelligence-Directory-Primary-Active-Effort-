@@ -1,0 +1,109 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Polymath source record",
+ "description": "One file per source, shared by every entry that cites it. The id is made from the web address.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "url",
+  "title",
+  "publisher",
+  "type",
+  "primary",
+  "reliability",
+  "published_at",
+  "doi",
+  "access",
+  "script_can_read",
+  "read_at",
+  "retrieved_at",
+  "text_sha256"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^src-[0-9a-f]{10}$"
+  },
+  "url": {
+   "type": "string",
+   "pattern": "^https?://"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1
+  },
+  "publisher": {
+   "type": "string",
+   "minLength": 1
+  },
+  "type": {
+   "enum": [
+    "standards-body",
+    "dataset",
+    "government",
+    "peer-reviewed",
+    "review",
+    "preprint",
+    "technical-doc",
+    "company",
+    "news",
+    "social"
+   ]
+  },
+  "primary": {
+   "type": "boolean"
+  },
+  "reliability": {
+   "enum": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ]
+  },
+  "published_at": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+  },
+  "doi": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^10\\.\\d{4,9}/\\S+$"
+  },
+  "access": {
+   "enum": [
+    "open",
+    "paywalled"
+   ]
+  },
+  "script_can_read": {
+   "type": "boolean"
+  },
+  "read_at": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^https?://"
+  },
+  "retrieved_at": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  },
+  "text_sha256": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-9a-f]{64}$"
+  }
+ }
+}
