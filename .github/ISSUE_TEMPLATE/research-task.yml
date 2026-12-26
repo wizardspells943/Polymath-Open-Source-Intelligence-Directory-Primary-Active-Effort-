@@ -1,0 +1,42 @@
+name: Research task
+description: Ask the two AIs for one new entry
+title: "Research: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One subject per task. Nothing runs until Steve adds the label `status:ready`.
+  - type: textarea
+    id: question
+    attributes:
+      label: What should the entry cover?
+      description: One subject, as narrow as you can make it.
+      placeholder: How much energy did the first fusion shot past breakeven at the National Ignition Facility give, and how sure is that figure?
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Kind of entry
+      options:
+        - topic
+        - study
+        - dataset
+        - entity
+        - event
+    validations:
+      required: true
+  - type: input
+    id: topic
+    attributes:
+      label: Topic code
+      description: From config/taxonomy.yaml, such as EN-NUC. Leave it empty if you aren't sure.
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources to start from
+      description: Papers, datasets or agency pages you already have. A DOI or a web address on each line.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything to include or leave out

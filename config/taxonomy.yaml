@@ -1,0 +1,81 @@
+# Topic list. An entry with a topic that is not here is rejected.
+# Source: "Polymath Open-Source Intelligence Directory: foundation v0.1", Dec 20, 2026.
+# To add a topic, add a line here in its own pull request.
+PH:
+  name: Physics
+  subdomains:
+    CLM: Classical mechanics
+    EMG: Electromagnetism
+    QNT: Quantum
+    NUC: Nuclear
+    PRT: Particle
+    CND: Condensed matter
+    REL: Relativity and cosmology
+CH:
+  name: Chemistry
+  subdomains:
+    PHY: Physical
+    ORG: Organic
+    INO: Inorganic
+    ELC: Electrochemistry
+    ANL: Analytical
+BI:
+  name: Life sciences
+  subdomains:
+    MOL: Molecular
+    GEN: Genetics
+    CEL: Cell
+    NEU: Neuroscience
+    ECO: Ecology
+ES:
+  name: Earth and planetary
+  subdomains:
+    GPH: Geophysics
+    ATM: Atmosphere and climate
+    OCN: Oceans
+    PLN: Planetary
+SP:
+  name: Space
+  subdomains:
+    AST: Astrophysics
+    SFL: Spaceflight
+    EXO: Exoplanets
+MA:
+  name: Mathematics
+  subdomains:
+    ANA: Analysis
+    ALG: Algebra
+    GEO: Geometry and topology
+    PRB: Probability and statistics
+    NUM: Number theory
+CS:
+  name: Computing and AI
+  subdomains:
+    ALG: Algorithms
+    SYS: Systems
+    MLR: Machine learning
+    CRY: Cryptography
+    HWD: Hardware
+EN:
+  name: Engineering
+  subdomains:
+    ELE: Electrical
+    MEC: Mechanical
+    AER: Aerospace
+    CIV: Civil
+    NUC: Nuclear
+    CTL: Control
+EG:
+  name: Energy
+  subdomains:
+    GEN: Generation
+    STO: Storage
+    GRD: Grids
+    FUL: Fuels
+MT:
+  name: Materials
+  subdomains:
+    MET: Metals
+    SEM: Semiconductors
+    POL: Polymers
+    CER: Ceramics and composites

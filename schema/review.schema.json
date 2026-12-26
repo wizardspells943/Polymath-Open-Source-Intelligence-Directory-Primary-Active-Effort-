@@ -1,0 +1,126 @@
+{
+ "title": "verifier_review",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "claims",
+  "sources",
+  "unsupported_text",
+  "topic_ok",
+  "duplicate_of",
+  "summary"
+ ],
+ "properties": {
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "verdict",
+     "source",
+     "quote",
+     "reason",
+     "fix",
+     "credibility"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "change",
+       "dispute"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "quote": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "fix": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "credibility": {
+      "type": "integer",
+      "enum": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "opened",
+     "reliability",
+     "note"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "opened": {
+      "type": "boolean"
+     },
+     "reliability": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "unsupported_text": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "topic_ok": {
+   "type": "boolean"
+  },
+  "duplicate_of": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "summary": {
+   "type": "string"
+  }
+ }
+}

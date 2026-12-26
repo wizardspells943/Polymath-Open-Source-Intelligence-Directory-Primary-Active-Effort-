@@ -1,0 +1,102 @@
+# Has the verifier check an entry that is already on main: one that a contributor wrote, a sample, or one due for a new look.
+# The owner starts it by hand, under Actions. The result comes as a pull request.
+name: check-entry
+run-name: "Check ${{ inputs.entry }}"
+on:
+  workflow_dispatch:
+    inputs:
+      entry:
+        description: Entry id, such as PH-NUC-9001
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: check-${{ inputs.entry }}
+
+env:
+  ENTRY: ${{ inputs.entry }}
+  GH_REPO: ${{ github.repository }}
+  CLAUDE_CODE_VERSION: 2.1.358
+
+defaults:
+  run:
+    shell: bash # stops at the first command that fails, also inside a pipe
+
+jobs:
+  check:
+    if: github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ai-keys
+    permissions:
+      contents: read
+    steps:
+      - name: Is that an entry id?
+        run: '[[ "$ENTRY" =~ ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Which AI checks
+        id: who
+        run: echo "provider=$(python -m polymath who verifier)" >> "$GITHUB_OUTPUT"
+      - name: Install Claude Code
+        if: steps.who.outputs.provider == 'claude'
+        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Check every claim
+        env:
+          XAI_API_KEY: ${{ steps.who.outputs.provider == 'grok' && secrets.XAI_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ steps.who.outputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.who.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ steps.who.outputs.provider == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: python -m polymath check "$ENTRY" --out out/review.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review
+          path: out/review.json
+          retention-days: 14
+
+  settle:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: check/${{ inputs.entry }}
+      DEFAULT: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review
+          path: out
+      - name: Write the result into the entry and hand it to Steve
+        run: |
+          git config user.name "polymath-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          python -m polymath settle out/review.json --promote | tee out/settle.txt
+          result="$(head -n 1 out/settle.txt)"
+          python -m polymath summary "$ENTRY" > out/summary.md
+          git add entries sources
+          git commit -m "Check $ENTRY: $result"
+          git push --force origin "HEAD:refs/heads/$BRANCH" # this branch is only ever written here
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            gh pr create --base "$DEFAULT" --head "$BRANCH" --title "Check $ENTRY: $result" --body-file out/summary.md --label status:your-call
+          else
+            gh api -X PATCH "repos/$GH_REPO/pulls/$pr" -F body=@out/summary.md --silent
+          fi
+          gh workflow run validate.yml --ref "$BRANCH"

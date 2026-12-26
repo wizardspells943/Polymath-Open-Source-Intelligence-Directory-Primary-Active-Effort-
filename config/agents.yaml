@@ -1,0 +1,25 @@
+# Who does which job. To swap an AI, change these lines. Nothing else needs editing.
+#
+# provider   secret it needs in GitHub                       models to choose from
+# grok       XAI_API_KEY                                      grok-4.7, grok-4.3
+# claude     CLAUDE_CODE_OAUTH_TOKEN (your Claude plan)       claude-sonnet-5-6, claude-haiku-5-5
+#            or ANTHROPIC_API_KEY (pay per use)
+# openai     OPENAI_API_KEY                                   any model that supports the Responses API
+#
+# effort: low, medium or high. Leave it as null to use the model's own default.
+
+collector:
+  provider: grok
+  model: grok-4.7
+  effort: medium
+
+verifier:
+  provider: claude
+  model: claude-sonnet-5-6
+  effort: medium
+
+limits:
+  repair_tries: 2            # times the collector may fix a draft that fails the automatic checks
+  max_change_rounds: 2       # rounds between the two AIs before you decide
+  max_source_chars: 20000    # text of each source given to the verifier; long ones are cut around the quotes
+  max_usd_per_claude_run: 1.50

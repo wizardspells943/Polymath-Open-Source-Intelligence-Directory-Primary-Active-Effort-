@@ -1,0 +1,259 @@
+# Two AIs, one entry. Steve adds the label status:ready to an issue and this runs:
+#   draft    the collector writes the entry; the automatic checks run on it
+#   publish  the draft goes on the branch research/issue-<number>
+#   check    the verifier reads the sources and judges every claim
+#   settle   the result goes into the entry, and Steve gets a pull request
+# The jobs that hold an AI key can only read the repo, and run only the scripts on main.
+# The jobs that can write hold no AI key.
+name: research
+run-name: "Issue ${{ inputs.issue || github.event.issue.number }}, round ${{ inputs.round || 1 }}"
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number
+        required: true
+        type: number
+      round:
+        description: Round (leave at 1)
+        default: 1
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: research-${{ inputs.issue || github.event.issue.number }}
+
+env:
+  ISSUE: ${{ inputs.issue || github.event.issue.number }}
+  ROUND: ${{ inputs.round || 1 }}
+  BRANCH: research/issue-${{ inputs.issue || github.event.issue.number }}
+  GH_REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  CLAUDE_CODE_VERSION: 2.1.358
+
+defaults:
+  run:
+    shell: bash # stops at the first command that fails, also inside a pipe
+
+jobs:
+  draft:
+    # Only the owner of the repo can start a paid run, and the workflow itself for a second round.
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'status:ready' &&
+      github.event.sender.login == github.repository_owner && github.triggering_actor == github.repository_owner) ||
+      (github.event_name == 'workflow_dispatch' &&
+      (github.triggering_actor == github.repository_owner || github.triggering_actor == 'github-actions[bot]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: ai-keys # the keys live there, and only runs from main can read them
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the last draft
+        if: inputs.round > 1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BRANCH }}
+          path: branch
+          persist-credentials: false
+      - name: Take its entries, never its scripts
+        if: inputs.round > 1
+        run: rm -rf entries sources && mv branch/entries branch/sources . && rm -rf branch
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Read the task
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # As it stood when Steve added the label, so a later edit can't slip in.
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          mkdir -p out
+          if [ "$EVENT" = issues ]; then printf '%s\n\n%s\n' "$TITLE" "$BODY" > out/task.md
+          else gh issue view "$ISSUE" --json title,body --jq '.title + "\n\n" + .body' > out/task.md; fi
+      - name: Which AI drafts
+        id: who
+        run: echo "provider=$(python -m polymath who collector)" >> "$GITHUB_OUTPUT"
+      - name: Install Claude Code
+        if: steps.who.outputs.provider == 'claude'
+        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Draft the entry
+        env:
+          XAI_API_KEY: ${{ steps.who.outputs.provider == 'grok' && secrets.XAI_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ steps.who.outputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.who.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ steps.who.outputs.provider == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: python -m polymath collect --task out/task.md --number "$ISSUE" --round "$ROUND" --out out/draft.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draft
+          path: out/draft.json
+          retention-days: 14
+
+  publish:
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      entry: ${{ steps.apply.outputs.entry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: draft
+          path: out
+      - name: Put the draft on its branch
+        id: apply
+        run: |
+          git config user.name "polymath-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" > /dev/null; then git switch "$BRANCH"; else git switch -c "$BRANCH"; fi
+          python -m polymath apply out/draft.json | tee out/apply.txt
+          entry="$(head -n 1 out/apply.txt)"
+          [[ "$entry" =~ ^[A-Z]{2}-[A-Z]{3}-[0-9]{4}$ ]]
+          echo "entry=$entry" >> "$GITHUB_OUTPUT"
+          git add entries sources
+          git diff --cached --quiet || git commit -m "Draft $entry (issue #$ISSUE, round $ROUND)"
+          git push origin "HEAD:refs/heads/$BRANCH"
+      - name: Show that work is under way
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue edit "$ISSUE" --add-label status:working --remove-label status:ready --remove-label status:needs-attention
+
+  check:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ai-keys
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the draft
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BRANCH }}
+          path: branch
+          persist-credentials: false
+      - name: Take its entries, never its scripts
+        run: rm -rf entries sources && mv branch/entries branch/sources . && rm -rf branch
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Which AI checks
+        id: who
+        run: echo "provider=$(python -m polymath who verifier)" >> "$GITHUB_OUTPUT"
+      - name: Install Claude Code
+        if: steps.who.outputs.provider == 'claude'
+        run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Check every claim
+        env:
+          ENTRY: ${{ needs.publish.outputs.entry }}
+          XAI_API_KEY: ${{ steps.who.outputs.provider == 'grok' && secrets.XAI_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ steps.who.outputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ steps.who.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ steps.who.outputs.provider == 'claude' && secrets.ANTHROPIC_API_KEY || '' }}
+        run: python -m polymath check "$ENTRY" --round "$ROUND" --out out/review.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review
+          path: out/review.json
+          retention-days: 14
+
+  settle:
+    needs: [publish, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ENTRY: ${{ needs.publish.outputs.entry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BRANCH }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review
+          path: out
+      - name: Write the result into the entry
+        id: settle
+        run: |
+          git config user.name "polymath-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m polymath settle out/review.json --promote | tee out/settle.txt
+          result="$(head -n 1 out/settle.txt)"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          python -m polymath summary "$ENTRY" > out/summary.md
+          printf '\nCloses #%s\n' "$ISSUE" >> out/summary.md
+          git add entries sources
+          git commit -m "Check $ENTRY: $result (issue #$ISSUE, round $ROUND)"
+          git push origin "HEAD:refs/heads/$BRANCH"
+      - name: Send it back for another round
+        if: steps.settle.outputs.result == 'changes_requested'
+        run: gh workflow run research.yml --ref "$DEFAULT" -f issue="$ISSUE" -f round="$((ROUND + 1))"
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+      - name: Hand it to Steve
+        if: steps.settle.outputs.result != 'changes_requested'
+        env:
+          RESULT: ${{ steps.settle.outputs.result }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          label=$([ "$RESULT" = pass ] && echo status:your-call || echo status:disputed)
+          title="$ENTRY: $(gh issue view "$ISSUE" --json title --jq .title)"
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            gh pr create --base "$DEFAULT" --head "$BRANCH" --title "$title" --body-file out/summary.md --label "$label"
+          else
+            gh api -X PATCH "repos/$GH_REPO/pulls/$pr" -F body=@out/summary.md --silent
+            gh api -X POST "repos/$GH_REPO/issues/$pr/labels" -f "labels[]=$label" --silent
+          fi
+          gh issue edit "$ISSUE" --add-label "$label" --remove-label status:working
+          # A pull request opened by a workflow does not start other workflows, so start the gate here.
+          gh workflow run validate.yml --ref "$BRANCH"
+
+  stopped:
+    needs: [draft, publish, check, settle]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Say on the issue that the run stopped
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment "$ISSUE" --body "This run stopped before the end. The step marked red says why: $RUN_URL. Once it is fixed, add the label \`status:ready\` again."
+          gh issue edit "$ISSUE" --add-label status:needs-attention --remove-label status:working --remove-label status:ready
