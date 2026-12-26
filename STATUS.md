@@ -4,11 +4,21 @@
 - Repository created; README describes the project.
 - Repo map (`CODEMAP.md`) and this status file added.
 - Project goals (`GOALS.md`) and task list (`TASKS.md`) added.
+- Two-AI setup written and tested: rules, entry format, topic list, prompts, checks, workflows (Dec 25, 2026).
+- Open source: licenses, a README for newcomers and a contributing guide added, and strangers kept away from the keys and the paid runs (Dec 25, 2026).
+- Three sample entries (numbers 9001 to 9003) drafted and then checked by a separate AI session.
+
+## What the samples show, and what they don't
+- They ran in a Claude session on Dec 25, 2026, not on GitHub, and not with two live services. One Claude session drafted and separate, fresh ones checked, so both sides came from the same company.
+- The first check sent all three back: a wrong page title, a group described too broadly, text that no claim backed. Two passed in round 2 and the third in round 3.
+- A copy of one entry with five errors planted in it went through the same check. All five were caught.
+- The script could read only one of the nine sources itself, because most sites were closed to it there. The checker opened the rest. Live links get their first real test on GitHub.
+- All three are still `working`. Once the keys are in, the **check-entry** workflow gives them their first check by a live service.
 
 ## In progress
-- Planning only: goals and tasks defined, no code yet.
+- Steve's steps in `SETUP.md`.
 
 ## Next
-- Migrate existing assets (schema, entries, build pipeline, tests, bot prompts) into the repo.
-- Add AGENTS.md, DECISIONS.md and CI (see Project Master File, Phase 0).
-- Work through the planning tasks in `TASKS.md`.
+- Run one real task through GitHub with Grok and Claude, and compare its cost with the estimate.
+- Move the earlier files into the repo (format, topic list, entries, build pipeline, tests, bot prompts). That format replaces the stand-in here.
+- Work through the open tasks in `TASKS.md`.
